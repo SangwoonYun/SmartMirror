@@ -1,5 +1,5 @@
-<div id='today-module' class='today' style='{{ style }}'>
-    <span id='today-date'></span>
+<div id='{{ name }}-module' class='today' style='{{ style }}'>
+    <span id='{{ name }}-date'></span>
 </div>
 <script>
     function formatDate(format, date = new Date()) {
@@ -107,7 +107,7 @@
     function updatetoday() {
         var dateFormat = '{{ date_format }}';
         var now = new Date();
-        document.getElementById('today-date').innerText = formatDate(dateFormat, now);
+        document.getElementById('{{ name }}-date').innerText = formatDate(dateFormat, now);
     }
     updatetoday();
     setInterval(updatetoday, {{ refresh_interval }});

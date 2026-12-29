@@ -20,6 +20,17 @@ app = Flask(__name__)
 loaded_modules = {}
 
 
+def create_module(mod_name, mod_config):
+    """Create the module instance for a single MODULE_LAYOUT entry.
+
+    If 'module' is set, that module is loaded under the name `mod_name`, so the same
+    module can be used several times.
+    """
+    if 'module' in mod_config:
+        return importlib.import_module(f'modules.{mod_config["module"]}').get_module(mod_name)
+    return importlib.import_module(f'modules.{mod_name}').get_module()
+
+
 @app.route('/')
 def index():
     """Render the main page with modules loaded as per configuration.
@@ -33,8 +44,7 @@ def index():
     for mod_name, mod_config in MODULE_LAYOUT.items():
         try:
             # Dynamically import the module from the modules directory.
-            mod_module = importlib.import_module(f'modules.{mod_name}')
-            mod_instance = mod_module.get_module()
+            mod_instance = create_module(mod_name, mod_config)
             loaded_modules[mod_name] = mod_instance
             position = mod_config.get('position', 'default')
             # Get the module's HTML content.
@@ -45,6 +55,8 @@ def index():
                 style += f'width: {mod_config['width']};'
             if 'height' in mod_config:
                 style += f' height: {mod_config['height']};'
+            if 'display' in mod_config:
+                style += f' display: {mod_config['display']};'
             # Wrap the module's HTML in a container div with the inline style
             container_html = f"<div class='module' style='{style}'>{rendered_html}</div>"
             # Group module output by its configured position.
@@ -63,8 +75,7 @@ def register_api_endpoints():
                 # Ensure the module instance is loaded.
                 mod_instance = loaded_modules.get(mod_name)
                 if mod_instance is None:
-                    mod_module = importlib.import_module(f'modules.{mod_name}')
-                    mod_instance = mod_module.get_module()
+                    mod_instance = create_module(mod_name, mod_config)
                     loaded_modules[mod_name] = mod_instance
 
                 # Check if the module implements an 'api' method.

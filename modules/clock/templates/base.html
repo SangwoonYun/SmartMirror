@@ -1,5 +1,5 @@
-<div id='clock-module' class='clock' style='{{ style }}'>
-    <span id='clock-time'></span>
+<div id='{{ name }}-module' class='clock' style='{{ style }}'>
+    <span id='{{ name }}-time'></span>
 </div>
 <script>
     function formatTime(format, date = new Date()) {
@@ -107,7 +107,7 @@
     function updateClock() {
         var timeFormat = '{{ time_format }}';
         var now = new Date();
-        document.getElementById('clock-time').innerText = formatTime(timeFormat, now);
+        document.getElementById('{{ name }}-time').innerText = formatTime(timeFormat, now);
     }
     updateClock();
     setInterval(updateClock, {{ refresh_interval }});

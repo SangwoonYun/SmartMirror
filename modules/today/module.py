@@ -14,14 +14,17 @@ class TodayModule(BaseModule):
     configurable via the configuration file.
     """
 
+    def __init__(self, name='today'):
+        self._name = name
+
     @property
     def name(self):
         """Get the unique name of the module.
 
         Returns:
-            str: The module name 'today'.
+            str: The module's key in MODULE_LAYOUT ('today' by default).
         """
-        return 'today'
+        return self._name
 
     def render(self):
         """
@@ -43,17 +46,18 @@ class TodayModule(BaseModule):
         style = ' '.join(f'{key}: {value};' for key, value in options.items())
         return self.render_template(
             f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
+            name=self.name,
             style=style,
             date_format=date_format,
             refresh_interval=refresh_interval
         )
 
 
-def get_module():
+def get_module(name='today'):
     """Factory function to create and return an instance of TodayModule.
 
     Returns:
         TodayModule: An instance of TodayModule.
     """
-    return TodayModule()
+    return TodayModule(name)
 

@@ -14,14 +14,17 @@ class ClockModule(BaseModule):
     configurable via the configuration file.
     """
 
+    def __init__(self, name='clock'):
+        self._name = name
+
     @property
     def name(self):
         """Get the unique name of the module.
 
         Returns:
-            str: The module name 'clock'.
+            str: The module's key in MODULE_LAYOUT ('clock' by default).
         """
-        return 'clock'
+        return self._name
 
     def render(self):
         """
@@ -43,17 +46,18 @@ class ClockModule(BaseModule):
         style = ' '.join(f'{key}: {value};' for key, value in options.items())
         return self.render_template(
             f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
+            name=self.name,
             style=style,
             time_format=time_format,
             refresh_interval=refresh_interval
         )
 
 
-def get_module():
+def get_module(name='clock'):
     """Factory function to create and return an instance of ClockModule.
 
     Returns:
         ClockModule: An instance of ClockModule.
     """
-    return ClockModule()
+    return ClockModule(name)
 

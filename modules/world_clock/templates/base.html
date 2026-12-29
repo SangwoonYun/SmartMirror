@@ -1,0 +1,82 @@
+<div id='{{ name }}-module' style='display: flex; justify-content: space-around; {{ style }}'>
+    {% for city, timezone in cities.items() %}
+    {% if shape == 'analog' %}
+    <div data-timezone='{{ timezone }}' data-coordinates='{{ coordinates.get(city, []) | join(",") }}' style='text-align: center;'>
+        <svg viewBox='-50 -50 100 100' style='width: 5em; height: 5em; color: white;' stroke='currentColor' stroke-linecap='round'>
+            <circle class='face' r='48' fill='black' stroke-width='2'/>
+            {% for hour in range(12) %}
+            <line y1='-44' y2='{{ -36 if hour % 3 == 0 else -40 }}' stroke-width='2' transform='rotate({{ hour * 30 }})'/>
+            {% endfor %}
+            <line class='hour' y2='-24' stroke-width='4'/>
+            <line class='minute' y2='-36' stroke-width='2.5'/>
+            <line class='second' y1='8' y2='-40' stroke='#ff6b6b'/>
+        </svg>
+        <div>{{ city }}</div>
+        <div class='date' style='font-size: 0.6em;'></div>
+    </div>
+    {% else %}
+    <div data-timezone='{{ timezone }}'>{{ city }} <span class='date'></span> <span class='time'></span></div>
+    {% endif %}
+    {% endfor %}
+</div>
+<script>
+    (function() {
+        const IS_ANALOG = {{ 'true' if shape == 'analog' else 'false' }};
+        /**
+         * 해가 떠 있는지 여부 (태양 고도 계산, 일출/일몰 기준 고도 -0.833도)
+         */
+        function isDaytime(date, latitude, longitude) {
+            const rad = degrees => degrees * Math.PI / 180;
+            const days = date / 86400000 - 10957.5;  // J2000.0 (2000-01-01 12:00 UTC) 이후 일수
+            const anomaly = rad(357.529 + 0.98560028 * days);
+            const eclipticLongitude = rad(
+                280.459 + 0.98564736 * days + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)
+            );
+            const tilt = rad(23.439);
+            const rightAscension = Math.atan2(Math.cos(tilt) * Math.sin(eclipticLongitude), Math.cos(eclipticLongitude));
+            const declination = Math.asin(Math.sin(tilt) * Math.sin(eclipticLongitude));
+            const hourAngle = rad(280.46062 + 360.98564737 * days + longitude) - rightAscension;
+            const sinAltitude = Math.sin(rad(latitude)) * Math.sin(declination)
+                + Math.cos(rad(latitude)) * Math.cos(declination) * Math.cos(hourAngle);
+            return sinAltitude > Math.sin(rad(-0.833));
+        }
+
+        const clocks = [...document.querySelectorAll('#{{ name }}-module [data-timezone]')].map(element => {
+            const timeZone = element.dataset.timezone;
+            return {
+                element,
+                date: new Intl.DateTimeFormat('ko-KR', { timeZone, month: 'numeric', day: 'numeric', weekday: 'short' }),
+                time: new Intl.DateTimeFormat('en-GB', { timeZone, timeStyle: 'medium' }),  // HH:MM:SS
+            };
+        });
+
+        function updateWorldClock() {
+            const now = new Date();
+            clocks.forEach(({ element, date, time }) => {
+                const dateText = date.format(now);
+                const timeText = time.format(now);
+                if (!IS_ANALOG) {
+                    element.querySelector('.date').innerText = dateText;
+                    element.querySelector('.time').innerText = timeText.slice(0, 5);
+                    return;
+                }
+                const [hour, minute, second] = timeText.split(':').map(Number);
+                const rotate = (hand, degrees) =>
+                    element.querySelector(hand).setAttribute('transform', `rotate(${degrees})`);
+                rotate('.hour', hour * 30 + minute / 2);
+                rotate('.minute', minute * 6 + second / 10);
+                rotate('.second', second * 6);
+                if (element.dataset.coordinates) {
+                    const [latitude, longitude] = element.dataset.coordinates.split(',').map(Number);
+                    const daytime = isDaytime(now, latitude, longitude);
+                    element.querySelector('svg').style.color = daytime ? 'black' : 'white';
+                    element.querySelector('.face').setAttribute('fill', daytime ? '#f0f0f0' : 'black');
+                }
+                // 원형 시계는 오전/오후를 구분할 수 없으므로 함께 표시
+                element.querySelector('.date').innerText = `${dateText} ${hour < 12 ? '오전' : '오후'}`;
+            });
+        }
+        updateWorldClock();
+        setInterval(updateWorldClock, {{ refresh_interval }});
+    })();
+</script>
