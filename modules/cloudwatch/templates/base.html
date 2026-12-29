@@ -148,10 +148,8 @@
         }
     }
 
-    // Chart.js 차트 생성
-    function createChart(canvas, metricDataList, index, yAxisConfig, annotationsConfig) {
-        var ctx = canvas.getContext('2d');
-
+    // 메트릭 데이터와 가로 주석선을 Chart.js 데이터셋으로 변환
+    function buildDatasets(metricDataList, annotationsConfig) {
         // 데이터셋 생성 (여러 메트릭이 있을 수 있음)
         var datasets = metricDataList.map(function(metricData, idx) {
             // JSON에서 색상이 정의되어 있으면 사용, 없으면 기본 팔레트 사용
@@ -217,10 +215,17 @@
             }
         }
 
+        return datasets;
+    }
+
+    // Chart.js 차트 생성
+    function createChart(canvas, metricDataList, index, yAxisConfig, annotationsConfig) {
+        var ctx = canvas.getContext('2d');
+
         var chart = new Chart(ctx, {
             type: 'line',
             data: {
-                datasets: datasets
+                datasets: buildDatasets(metricDataList, annotationsConfig)
             },
             options: {
                 responsive: true,
@@ -308,71 +313,7 @@
 
         if (!chart) return;
 
-        // 데이터셋 업데이트
-        var datasets = metricDataList.map(function(metricData, idx) {
-            // JSON에서 색상이 정의되어 있으면 사용, 없으면 기본 팔레트 사용
-            var color = metricData.color || getColor(idx);
-
-            // label이 정의되어 있으면 사용, 없으면 기본 포맷 사용
-            var displayLabel = metricData.label || (metricData.metric_name + ' (' + metricData.stat + ')');
-
-            return {
-                label: displayLabel,
-                data: metricData.timestamps.map(function(timestamp, i) {
-                    return {
-                        x: new Date(timestamp),
-                        y: metricData.values[i]
-                    };
-                }),
-                borderColor: color,
-                backgroundColor: 'transparent',
-                borderWidth: 2,
-                tension: 0.1,
-                fill: false,
-                pointRadius: 0,
-                pointHoverRadius: 4,
-                pointBackgroundColor: color,
-                pointBorderColor: color,
-                pointHoverBorderWidth: 2
-            };
-        });
-
-        // 가로 주석선 추가 (annotations.horizontal)
-        if (annotationsConfig && annotationsConfig.horizontal && annotationsConfig.horizontal.length > 0) {
-            // 시간 범위 계산
-            var allTimestamps = [];
-            metricDataList.forEach(function(metricData) {
-                allTimestamps = allTimestamps.concat(metricData.timestamps);
-            });
-
-            if (allTimestamps.length > 0) {
-                var minTime = new Date(Math.min.apply(null, allTimestamps.map(function(t) { return new Date(t).getTime(); })));
-                var maxTime = new Date(Math.max.apply(null, allTimestamps.map(function(t) { return new Date(t).getTime(); })));
-
-                // 각 가로선을 데이터셋으로 추가
-                annotationsConfig.horizontal.forEach(function(annotation) {
-                    datasets.push({
-                        label: annotation.label || 'Threshold',
-                        data: [
-                            { x: minTime, y: annotation.value },
-                            { x: maxTime, y: annotation.value }
-                        ],
-                        borderColor: annotation.color || '#ff6b6b',
-                        backgroundColor: 'transparent',
-                        borderWidth: 1,
-                        borderDash: [5, 5],
-                        fill: false,
-                        pointRadius: 0,
-                        pointHoverRadius: 0,
-                        showLine: true,
-                        hidden: false,
-                        skipLegend: true
-                    });
-                });
-            }
-        }
-
-        chart.data.datasets = datasets;
+        chart.data.datasets = buildDatasets(metricDataList, annotationsConfig);
         chart.update();
     }
 

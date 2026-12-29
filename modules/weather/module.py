@@ -2,10 +2,13 @@
 
 import re
 from contextlib import contextmanager
+from functools import lru_cache
 from threading import Lock
 
+import requests
 import toml
 from bs4 import BeautifulSoup
+from flask import request
 from selenium import webdriver
 from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.chrome.service import Service
@@ -33,8 +36,16 @@ class WeatherModule(BaseModule):
     defaults = {'refresh_interval': 1500000}
 
     # 상수 정의
-    WEATHER_URL = 'https://weather.naver.com?cpName=ACCUWEATHER'
-    AIR_URL = 'https://weather.naver.com/air'
+    # 지역 코드가 비어 있으면 네이버가 서버 IP 기준 위치를 사용
+    WEATHER_URL = 'https://weather.naver.com/today/{region}?cpName=ACCUWEATHER'
+    AIR_URL = 'https://weather.naver.com/air/{region}'
+    REVERSE_GEOCODE_URL = 'https://nominatim.openstreetmap.org/reverse'
+    REGION_SEARCH_URL = 'https://ac.weather.naver.com/ac'
+    # 넓은 지역부터 좁은 지역 순서
+    ADDRESS_KEYS = (
+        'province', 'city', 'county', 'borough', 'city_district',
+        'town', 'suburb', 'village', 'quarter',
+    )
     WAIT_TIMEOUT = 5
 
     # 동시에 설치하면 같은 zip 파일을 덮어써 BadZipFile이 발생하므로 한 번에 하나만 실행
@@ -77,6 +88,7 @@ class WeatherModule(BaseModule):
         """날씨 API 데이터 반환.
 
         Chrome 하나에서 날씨와 미세먼지 페이지를 두 탭으로 동시에 로드합니다.
+        요청 파라미터 lat, lng가 있으면 해당 위치, 없으면 서버 위치의 날씨를 조회합니다.
 
         Returns:
             dict: 날씨 데이터
@@ -87,18 +99,66 @@ class WeatherModule(BaseModule):
                     'weather': dict (미세먼지 정보 포함)
                 }
         """
+        region = self._get_region_code(
+            request.args.get('lat', type=float),
+            request.args.get('lng', type=float)
+        )
         with self._create_driver_context() as driver:
             # 미세먼지 페이지를 새 탭에서 로드하는 동안 날씨 페이지도 함께 로드
             weather_tab = driver.current_window_handle
-            driver.execute_script('window.open(arguments[0]);', self.AIR_URL)
+            driver.execute_script('window.open(arguments[0]);', self.AIR_URL.format(region=region))
             air_tab = next(tab for tab in driver.window_handles if tab != weather_tab)
 
-            driver.get(self.WEATHER_URL)
+            driver.get(self.WEATHER_URL.format(region=region))
             result = self._read_weather_data(driver)
 
             driver.switch_to.window(air_tab)
             result['weather'].update(self._read_air_data(driver))
         return result
+
+    def _get_region_code(self, lat, lng):
+        """좌표의 네이버 지역 코드 반환. 알 수 없으면 빈 문자열(서버 위치 사용)."""
+        if lat is None or lng is None:
+            return ''
+        try:
+            # 소수점 3자리(약 100m)로 반올림하여 같은 위치의 반복 조회 방지
+            return self._find_region_code(round(lat, 3), round(lng, 3))
+        except Exception as e:
+            print(f'Weather region error: {e}')
+            return ''
+
+    @classmethod
+    @lru_cache(maxsize=32)
+    def _find_region_code(cls, lat, lng):
+        """좌표를 주소로 변환한 뒤 네이버 날씨에서 지역 코드를 검색."""
+        response = requests.get(
+            cls.REVERSE_GEOCODE_URL,
+            params={'lat': lat, 'lon': lng, 'format': 'jsonv2', 'accept-language': 'ko', 'zoom': 14},
+            headers={'User-Agent': 'weather-widget/1.0'},
+            timeout=10
+        )
+        response.raise_for_status()
+        address = response.json().get('address', {})
+        if address.get('country_code') != 'kr':
+            return ''
+
+        # 결과가 나올 때까지 좁은 지역부터 제외하며 검색
+        names = [address[key] for key in cls.ADDRESS_KEYS if key in address]
+        while len(names) >= 2:
+            response = requests.get(
+                cls.REGION_SEARCH_URL,
+                params={
+                    'q': ' '.join(names), 'q_enc': 'utf-8', 'r_enc': 'utf-8',
+                    'r_format': 'json', 'r_lt': 1, 'st': 1,
+                },
+                timeout=10
+            )
+            response.raise_for_status()
+            items = response.json()['items']
+            if items and items[0]:
+                return items[0][0][1][0]
+            names.pop()
+        return ''
 
     def _read_weather_data(self, driver):
         """현재 탭에서 날씨 데이터 추출 (위치, 알림, 주간예보, 현재날씨)."""
