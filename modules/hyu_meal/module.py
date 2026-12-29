@@ -1,43 +1,17 @@
 # modules/today.py
 
-import os
 import re
 
 import requests
 from bs4 import BeautifulSoup
 
-from module import APIModule
-from config import MODULE_LAYOUT
+from module import BaseModule
 
 
-class HYUMealModule(APIModule):
+class HYUMealModule(BaseModule):
     """Module that displays Hanyang University's meal with dynamic updates."""
 
-    @property
-    def name(self):
-        """Get the unique name of the module.
-
-        Returns:
-            str: The module name 'hyu_meal'.
-        """
-        return 'hyu_meal'
-
-    def render(self):
-        """Render the module's UI as an HTML string with dynamic meal updates.
-
-        Returns:
-            str: HTML content representing hanyang university's meal.
-        """
-        # Retrieve today's module configuration
-        meal_config = MODULE_LAYOUT.get(self.name, {})
-        refresh_interval = meal_config.get('refresh_interval', 3600000)
-        options = meal_config.get('options', {})
-        style = ' '.join(f'{key}: {value};' for key, value in options.items())
-        return self.render_template(
-            f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
-            style=style,
-            refresh_interval=refresh_interval
-        )
+    defaults = {'refresh_interval': 3600000}
 
     def api(self):
         """Return API data for the module.
@@ -111,12 +85,3 @@ class HYUMealModule(APIModule):
         except Exception as e:
             print('Meal SC Info Error:', e)
             return []
-
-
-def get_module():
-    """Factory function to create and return an instance of HYUMealModule.
-
-    Returns:
-        HYUMealModule: An instance of HYUMealModule.
-    """
-    return HYUMealModule()

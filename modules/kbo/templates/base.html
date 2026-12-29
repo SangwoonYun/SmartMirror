@@ -1,5 +1,4 @@
 <div class='kbo-module' class='kbo' style='{{ style }}'>
-    <h3>KBO</h3>
     <table id='kbo-score-board' style='border: 0px;'></table>
     <table id='kbo-rank-board' style='border: 0px;'></table>
 </div>
@@ -17,9 +16,14 @@
     }
     function updateKBOData() {
         let nextInterval = {{ refresh_interval }};
-        fetch('/api/kbo-data')
+        const container = document.querySelector('.kbo-module').closest('.module');
+        fetch('{{ api_url }}')
             .then(response => response.json())
             .then(data => {
+                // 정규시즌/포스트시즌 경기가 없으면 모듈 숨김
+                container.style.display = data['score'].length > 0 ? '' : 'none';
+                if (data['score'].length === 0) return;
+
                 // Rank Board
                 const rankBoard = document.getElementById('kbo-rank-board');
                 const rank_data = data['rank']

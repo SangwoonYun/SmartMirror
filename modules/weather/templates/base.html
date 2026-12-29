@@ -66,7 +66,7 @@
 </div>
 <script>
     function updateWeatherData() {
-        fetch('/api/weather-data')
+        fetch('{{ api_url }}')
             .then(response => response.json())
             .then(data => {
                 // location
@@ -74,10 +74,8 @@
                 location.innerHTML = data.location;
 
                 // alarm
-                alarm_text = `⚠ ${data.alarm.join(' · ')}`;
-                data.alarm.join(' · ')
                 const alarm = document.getElementById('weather-alarm');
-                alarm.innerHTML = `<div>${alarm_text}</div>`;
+                alarm.innerHTML = data.alarm.length > 0 ? `<div>⚠ ${data.alarm.join(' · ')}</div>` : '';
                 if (alarm.scrollWidth > alarm.clientWidth) {
                     const alarm_content = alarm.querySelector('div');
                     alarm_content.className = 'animate-scroll';
