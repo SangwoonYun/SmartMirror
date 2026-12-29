@@ -1,49 +1,24 @@
 # modules/today.py
 
-import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 from pytz import timezone
 
-from module import APIModule
-from config import MODULE_LAYOUT
+from module import BaseModule
 
 
-class KBOModule(APIModule):
+class KBOModule(BaseModule):
     """Module that displays KBO with dynamic updates."""
 
-    KBO_BASE_URL = (
-        'https://sports.daum.net/prx/hermes/api/game/schedule.json?leagueCode=kbo&toDate='
-    )
-    KBO_RANK_URL = 'https://sports.daum.net/prx/hermes/api/team/rank.json?leagueCode=kbo'
+    defaults = {'refresh_interval': 1500000}
 
-    @property
-    def name(self):
-        """Get the unique name of the module.
-
-        Returns:
-            str: The module name 'kbo'.
-        """
-        return 'kbo'
-
-    def render(self):
-        """Render the module's UI as an HTML string with dynamic meal updates.
-
-        Returns:
-            str: HTML content representing KOB score board.
-        """
-        # Retrieve today's module configuration
-        meal_config = MODULE_LAYOUT.get(self.name, {})
-        refresh_interval = meal_config.get('refresh_interval', 1500000)
-        options = meal_config.get('options', {})
-        style = ' '.join(f'{key}: {value};' for key, value in options.items())
-        return self.render_template(
-            f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
-            style=style,
-            refresh_interval=refresh_interval,
-            KBO_info=self.api()
-        )
+    KBO_BASE_URL = 'https://sports.daum.net/api/hermes/game/schedule.json?leagueCode=kbo'
+    KBO_RANK_URL = 'https://sports.daum.net/api/hermes/team/rank.json?leagueCode=kbo'
+    # 2: 정규시즌, 3: 포스트시즌 (제외 - 1: 시범경기, 4: 올스타전)
+    GAME_TYPE_IDS = (2, 3)
+    # 최근 N일 내 경기가 없으면 비시즌으로 간주
+    LOOKBACK_DAYS = 7
 
     def api(self):
         """Return API data for the module.
@@ -61,20 +36,24 @@ class KBOModule(APIModule):
 
     def get_kbo_info(self):
         now = datetime.now(timezone('Asia/Seoul'))
-        noon = now.replace(hour=12, minute=0, second=0, microsecond=0)
+        from_date = now - timedelta(days=self.LOOKBACK_DAYS)
 
         headers = {'User-Agent': 'Mozilla/5.0'}
         try:
-            response = requests.get(f'{self.KBO_BASE_URL}{now.strftime("%Y%m%d")}', headers=headers)
-            data = response.json()['schedule']
-            keys = sorted(
-                (k for k in data if k.isdigit()), 
-                reverse=True
+            response = requests.get(
+                f'{self.KBO_BASE_URL}&seasonKey={now.year}'
+                f'&fromDate={from_date.strftime("%Y%m%d")}&toDate={now.strftime("%Y%m%d")}',
+                headers=headers
             )
-            if (now >= noon) or (now.strftime('%Y%m%d') >= keys[0]):
-                games = data[keys[0]]
-            else:
-                games = data[keys[1]]
+            data = response.json()['schedule']
+            games = []
+            for date in sorted(data, reverse=True):
+                games = [
+                    game for game in data[date]
+                    if (game.get('gameType') or {}).get('gameTypeId') in self.GAME_TYPE_IDS
+                ]
+                if games:
+                    break
             result = []
             for game in games:
                 game_data = {
@@ -100,7 +79,7 @@ class KBOModule(APIModule):
             return result
         except Exception as e:
             print('KBO Info Error:', e)
-            return []
+            return None  # 조회 실패는 비시즌(빈 리스트)과 구분
 
     def get_kbo_rank(self):
         headers = {'User-Agent': 'Mozilla/5.0'}
@@ -127,11 +106,3 @@ class KBOModule(APIModule):
         except Exception as e:
             print('KBO Info Error:', e)
             return []
-
-def get_module():
-    """Factory function to create and return an instance of KBOModule.
-
-    Returns:
-        KBOModule: An instance of KBOModule.
-    """
-    return KBOModule()

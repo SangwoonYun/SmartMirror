@@ -1,6 +1,5 @@
 # modules/weather/module.py
 
-import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
@@ -16,11 +15,10 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
-from module import APIModule
-from config import MODULE_LAYOUT
+from module import BaseModule
 
 
-class WeatherModule(APIModule):
+class WeatherModule(BaseModule):
     """네이버 날씨 정보를 표시하는 모듈.
 
     Selenium을 사용하여 네이버 날씨 페이지를 크롤링하고,
@@ -32,25 +30,21 @@ class WeatherModule(APIModule):
         - Context Manager로 리소스 자동 정리
     """
 
+    defaults = {'refresh_interval': 1500000}
+
     # 상수 정의
     WEATHER_URL = 'https://weather.naver.com?cpName=ACCUWEATHER'
     AIR_URL = 'https://weather.naver.com/air'
     WAIT_TIMEOUT = 5
-    DEFAULT_REFRESH_INTERVAL = 1500000
 
     # 정규 표현식
     IMG_PATTERN = re.compile(r'^ico(?:_animation)?_wt\d+$')
     TEMP_PATTERN = re.compile(r'-?(?:\d+\.\d+|\d+)')
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, instance_name, config):
+        super().__init__(instance_name, config)
         self._selector = None
         self._chrome_options = None
-
-    @property
-    def name(self):
-        """모듈 이름 반환."""
-        return 'weather'
 
     @property
     def chrome_options(self):
@@ -71,23 +65,10 @@ class WeatherModule(APIModule):
     def selector(self):
         """Selector lazy 로딩."""
         if self._selector is None:
-            tag_path = f'{os.path.dirname(os.path.abspath(__file__))}/tag.toml'
+            tag_path = self.directory / 'tag.toml'
             with open(tag_path, 'r') as file:
                 self._selector = toml.load(file)
         return self._selector
-
-    def render(self):
-        """모듈 UI를 HTML로 렌더링."""
-        config = MODULE_LAYOUT.get(self.name, {})
-        refresh_interval = config.get('refresh_interval', self.DEFAULT_REFRESH_INTERVAL)
-        options = config.get('options', {})
-        style = ' '.join(f'{key}: {value};' for key, value in options.items())
-
-        return self.render_template(
-            f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
-            style=style,
-            refresh_interval=refresh_interval
-        )
 
     def api(self):
         """날씨 API 데이터 반환.
@@ -366,12 +347,3 @@ class WeatherModule(APIModule):
             return 'level4_2'
         else:
             return 'level4_1'
-
-
-def get_module():
-    """WeatherModule 인스턴스를 생성하고 반환하는 팩토리 함수.
-
-    Returns:
-        WeatherModule: WeatherModule의 인스턴스
-    """
-    return WeatherModule()

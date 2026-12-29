@@ -1,83 +1,87 @@
 # module.py
 
-from abc import ABC, abstractmethod
+import importlib
+import logging
+from pathlib import Path
 
-from jinja2 import Environment, Template
+from jinja2 import Template
+
+logger = logging.getLogger(__name__)
+
+MODULES_DIR = Path(__file__).parent / 'modules'
 
 
-class BaseModule(ABC):
-    """Abstract base class for modules.
+class BaseModule:
+    """Base class for modules.
 
-    All modules should inherit from this class and implement the required methods.
+    A module is a folder `modules/<package>/` containing `templates/base.html` and, only if
+    it needs Python code or default settings, a `module.py` with a BaseModule subclass.
+
+    Subclasses may define:
+        - defaults: Default settings, overridden by the module's entry in config.py.
+        - api(): Return JSON-serializable data, served at `/api/<instance_name>`.
     """
 
-    @property
-    @abstractmethod
-    def name(self):
-        """Get the unique name of the module.
+    defaults = {}
 
-        Returns:
-            str: Unique identifier for the module (e.g., 'clock', 'weather').
+    def __init__(self, instance_name, config):
         """
-        pass
-
-    @abstractmethod
-    def render(self):
-        """Render the module's UI as an HTML string.
-
-        This method must be implemented by each module to provide its specific HTML output.
-
-        Returns:
-            str: HTML content representing the module's UI.
-        """
-        pass
-
-    def update(self):
-        """Update the module's state.
-
-        This method can be overridden by subclasses if dynamic updates are required.
-        By default, it performs no action.
-        """
-        pass
-
-    def render_template(self, template_path: str, **context) -> str:
-        """
-        Renders an HTML template file with the provided context and returns the result as a string.
-
         Args:
-            template_path (str): The full file path to the HTML template
-                (e.g., `'templates/index.html'`).
-            context (dict): A dictionary containing the variables to be rendered in the template
-                (e.g., `title='Hello', message='Welcome!'`).
-
-        Returns:
-            str: The rendered HTML content as a string.
-
-        Raises:
-            FileNotFoundError: If the specified template file does not exist.
-            IOError: If there is an issue reading the file.
+            instance_name (str): The module's key in MODULE_LAYOUT.
+            config (dict): The module's settings in MODULE_LAYOUT.
         """
-        with open(template_path, 'r', encoding='utf-8') as file:
-            template_content = file.read()
-        template = Template(template_content)
-        rendered_html = template.render(context)
-        return rendered_html
+        self.instance_name = instance_name
+        self.config = {**self.defaults, **config}
+        self.directory = MODULES_DIR / config.get('module', instance_name)
+
+    def render(self):
+        """Render `templates/base.html` as an HTML string.
+
+        Every setting is available in the template by its name, along with:
+            - instance_name: The module's key in MODULE_LAYOUT.
+            - api_url: URL serving the result of api().
+            - style: Inline CSS built from the 'options' setting.
+        """
+        template_path = self.directory / 'templates' / 'base.html'
+        options = self.config.get('options', {})
+        return Template(template_path.read_text(encoding='utf-8')).render({
+            **self.config,
+            'instance_name': self.instance_name,
+            'api_url': f'/api/{self.instance_name}',
+            'style': ' '.join(f'{key}: {value};' for key, value in options.items()),
+        })
 
 
-class APIModule(BaseModule):
-    """Abstract base class for modules that expose backend API endpoints.
+def load_module(instance_name, config):
+    """Create the module instance for a single MODULE_LAYOUT entry."""
+    package = config.get('module', instance_name)
+    if not (MODULES_DIR / package / 'module.py').exists():
+        return BaseModule(instance_name, config)  # Template-only module
 
-    Inherits from BaseModule and requires the implementation of the api method.
+    python_module = importlib.import_module(f'modules.{package}.module')
+    for value in vars(python_module).values():
+        # Skip imported classes such as BaseModule itself.
+        if (
+            isinstance(value, type)
+            and issubclass(value, BaseModule)
+            and value.__module__ == python_module.__name__
+        ):
+            return value(instance_name, config)
+    raise TypeError(f'modules/{package}/module.py does not define a BaseModule subclass')
+
+
+def load_modules(layout):
+    """Load all enabled modules, skipping (and logging) the ones that fail.
+
+    Returns:
+        dict[str, BaseModule]: Module instances by instance name.
     """
-
-    @abstractmethod
-    def api(self):
-        """Return API data for the module.
-
-        Modules that expose backend API endpoints must implement this method
-        to return a dictionary containing the API data.
-
-        Returns:
-            dict: API data for the module.
-        """
-        pass
+    modules = {}
+    for instance_name, config in layout.items():
+        if not config.get('enabled', True):
+            continue
+        try:
+            modules[instance_name] = load_module(instance_name, config)
+        except Exception:
+            logger.exception("Failed to load module '%s'", instance_name)
+    return modules

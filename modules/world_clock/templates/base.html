@@ -1,4 +1,4 @@
-<div id='{{ name }}-module' style='display: flex; justify-content: space-around; {{ style }}'>
+<div id='{{ instance_name }}-module' style='display: flex; justify-content: space-around; {{ style }}'>
     {% for city, timezone in cities.items() %}
     {% if shape == 'analog' %}
     <div data-timezone='{{ timezone }}' data-coordinates='{{ coordinates.get(city, []) | join(",") }}' style='text-align: center;'>
@@ -41,7 +41,7 @@
             return sinAltitude > Math.sin(rad(-0.833));
         }
 
-        const clocks = [...document.querySelectorAll('#{{ name }}-module [data-timezone]')].map(element => {
+        const clocks = [...document.querySelectorAll('#{{ instance_name }}-module [data-timezone]')].map(element => {
             const timeZone = element.dataset.timezone;
             return {
                 element,

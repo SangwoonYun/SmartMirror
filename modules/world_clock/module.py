@@ -1,8 +1,5 @@
 # modules/world_clock/module.py
 
-import os
-
-from config import MODULE_LAYOUT
 from module import BaseModule
 
 
@@ -16,29 +13,9 @@ class WorldClockModule(BaseModule):
     coordinates에 도시의 (위도, 경도)를 넣으면 원형 시계의 배경이 해가 떠 있는 동안 밝아집니다.
     """
 
-    def __init__(self, name='world_clock'):
-        self._name = name
-
-    @property
-    def name(self):
-        """Get the unique name of the module."""
-        return self._name
-
-    def render(self):
-        """Render the clocks of the configured cities as an HTML string."""
-        config = MODULE_LAYOUT.get(self.name, {})
-        options = config.get('options', {})
-        return self.render_template(
-            f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
-            name=self.name,
-            style=' '.join(f'{key}: {value};' for key, value in options.items()),
-            shape=config.get('shape', 'digital'),
-            cities=config.get('cities', {}),
-            coordinates=config.get('coordinates', {}),
-            refresh_interval=config.get('refresh_interval', 1000),
-        )
-
-
-def get_module(name='world_clock'):
-    """Factory function to create and return an instance of WorldClockModule."""
-    return WorldClockModule(name)
+    defaults = {
+        'shape': 'digital',
+        'cities': {},  # {표시 이름: 시간대}
+        'coordinates': {},  # {표시 이름: (위도, 경도)}
+        'refresh_interval': 1000,  # 1초 (밀리초)
+    }
