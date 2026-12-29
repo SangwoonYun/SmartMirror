@@ -5,6 +5,9 @@
 (function (window) {
     'use strict';
 
+    // Intl 포맷터는 생성 비용이 크므로 타임존별로 재사용
+    const timezoneFormatters = {};
+
     /**
      * strftime 스타일의 날짜/시간 포맷팅 함수
      * @param {string} format - 포맷 문자열 (%Y, %m, %d, %H, %M, %S 등)
@@ -15,8 +18,10 @@
     function formatDateTime(format, date = new Date(), timezone = null) {
         // 타임존이 지정된 경우, 해당 타임존의 시간으로 날짜 객체 조정
         if (timezone) {
-            const tzDateString = date.toLocaleString('en-US', { timeZone: timezone });
-            date = new Date(tzDateString);
+            timezoneFormatters[timezone] ??= new Intl.DateTimeFormat('en-US', {
+                timeZone: timezone, dateStyle: 'short', timeStyle: 'medium'
+            });
+            date = new Date(timezoneFormatters[timezone].format(date));
         }
         // English weekday and month names (short and full)
         const daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

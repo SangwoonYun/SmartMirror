@@ -7,7 +7,14 @@ body {
     font-family: Arial, sans-serif;
     margin: 0;
     padding: 0;
-    overflow: hidden; /* Hide scrollbars */
+    /* Pin to the viewport and clip, so shifted content (anti_burnin) never creates a scroll area */
+    position: fixed;
+    inset: 0;
+    overflow: clip;
+}
+
+html {
+    overflow: hidden;
 }
 
 /* Hide scrollbar for all browsers */

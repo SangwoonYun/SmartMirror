@@ -66,6 +66,7 @@
 </div>
 <script>
     function updateWeatherData() {
+        let nextInterval = {{ refresh_interval }};
         fetch('{{ api_url }}')
             .then(response => response.json())
             .then(data => {
@@ -167,10 +168,13 @@
                     </td>`
                 });
             })
-            .catch(error => console.error('Error fetching weather data:', error));
+            .catch(error => {
+                console.error('Error fetching weather data:', error);
+                nextInterval = 60000;  // 실패하면 1분 뒤 재시도
+            })
+            .finally(() => setTimeout(updateWeatherData, nextInterval));
     }
     updateWeatherData();
-    setInterval(updateWeatherData, {{ refresh_interval }});
 </script>
 <style>
     #weather-alarm {
