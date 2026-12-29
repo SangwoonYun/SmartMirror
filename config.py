@@ -12,6 +12,7 @@ Common settings (all optional):
     - position: 'top-left', 'top', 'top-right', 'left', 'center', 'right',
       'bottom-left', 'bottom' or 'bottom-right'.
     - width, height: CSS size of the module.
+    - display: CSS display of the module ('inline-block' to place modules side by side).
     - options: CSS properties applied to the module.
 Everything else is specific to the module.
 """
@@ -56,6 +57,81 @@ MODULE_LAYOUT = {
             'color': 'yellow',
         },
     },
+    'clock_seoul': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'KOR': 'Asia/Seoul'},
+        'coordinates': {'KOR': (37.57, 126.98)},  # (위도, 경도). 낮에 시계 배경을 밝게 표시
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
+    'clock_la': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'LA': 'America/Los_Angeles'},
+        'coordinates': {'LA': (34.05, -118.24)},
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
+    'clock_phx': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'PHX': 'America/Phoenix'},
+        'coordinates': {'PHX': (33.45, -112.07)},
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
+    'clock_tx': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'HOU': 'America/Chicago'},
+        'coordinates': {'HOU': (29.76, -95.37)},
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
+    'clock_ga': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'SAV': 'America/New_York'},
+        'coordinates': {'SAV': (32.08, -81.09)},
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
     'weather': {
         'position': 'top-left',
         'width': '1000px',
@@ -96,6 +172,7 @@ MODULE_LAYOUT = {
         'refresh_interval': 300000,
     },
     'cloudwatch': {
+        'enabled': False,
         'position': 'top-right',
         'width': '1300px',
         'height': '900px',

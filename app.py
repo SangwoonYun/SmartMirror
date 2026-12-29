@@ -40,6 +40,8 @@ def index():
             style += f'width: {module.config["width"]};'
         if 'height' in module.config:
             style += f' height: {module.config["height"]};'
+        if 'display' in module.config:
+            style += f' display: {module.config["display"]};'
         # Wrap the module's HTML in a container div with the inline style
         container_html = f"<div class='module' style='{style}'>{rendered_html}</div>"
         # Group module output by its configured position.
