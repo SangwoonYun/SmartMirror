@@ -57,15 +57,30 @@ MODULE_LAYOUT = {
             'color': 'yellow',
         },
     },
+    'clock_seoul': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'KOR': 'Asia/Seoul'},
+        'coordinates': {'KOR': (37.57, 126.98)},  # (위도, 경도). 낮에 시계 배경을 밝게 표시
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
     'clock_la': {
         'module': 'world_clock',
         'position': 'top-right',
-        'width': '305px',
+        'width': '240px',
         'display': 'inline-block',  # 시계들을 나란히 배치
         'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
         'refresh_interval': 1000,
         'cities': {'LA': 'America/Los_Angeles'},
-        'coordinates': {'LA': (34.05, -118.24)},  # (위도, 경도). 낮에 시계 배경을 밝게 표시
+        'coordinates': {'LA': (34.05, -118.24)},
         'options': {
             'font-size': '40px',
             'font-family': 'Arial, sans-serif',
@@ -75,7 +90,7 @@ MODULE_LAYOUT = {
     'clock_phx': {
         'module': 'world_clock',
         'position': 'top-right',
-        'width': '305px',
+        'width': '240px',
         'display': 'inline-block',  # 시계들을 나란히 배치
         'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
         'refresh_interval': 1000,
@@ -90,7 +105,7 @@ MODULE_LAYOUT = {
     'clock_tx': {
         'module': 'world_clock',
         'position': 'top-right',
-        'width': '305px',
+        'width': '240px',
         'display': 'inline-block',  # 시계들을 나란히 배치
         'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
         'refresh_interval': 1000,
@@ -105,7 +120,7 @@ MODULE_LAYOUT = {
     'clock_ga': {
         'module': 'world_clock',
         'position': 'top-right',
-        'width': '305px',
+        'width': '240px',
         'display': 'inline-block',  # 시계들을 나란히 배치
         'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
         'refresh_interval': 1000,
