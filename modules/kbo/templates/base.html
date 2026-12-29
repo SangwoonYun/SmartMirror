@@ -14,6 +14,19 @@
 
         return `${month}월 ${day}일 (${weekdayKorean})`;
     }
+    // 경기 시작 시각('HHMM')을 오늘 날짜의 Date로 변환
+    function gameStartTime(game, now) {
+        const start = new Date(now);
+        start.setHours(Number(game['start_time'].slice(0, 2)), Number(game['start_time'].slice(2, 4)), 0, 0);
+        return start;
+    }
+    // 종료 전에는 선발 투수, 종료 후에는 승리/패전 투수
+    function pitcherName(game, side) {
+        if (game['game_status'] !== 'END') return game[`${side}_sp`] ?? '';
+        if (game[`${side}_wlt`] === 'W') return game['win_pitcher'] ?? '';
+        if (game[`${side}_wlt`] === 'L') return game['lose_pitcher'] ?? '';
+        return '';
+    }
     function updateKBOData() {
         let nextInterval = {{ refresh_interval }};
         const container = document.querySelector('.kbo-module').closest('.module');
@@ -27,7 +40,7 @@
                 // Rank Board
                 const rankBoard = document.getElementById('kbo-rank-board');
                 const rank_data = data['rank']
-                rankBoard.innerHTML = 
+                let rankRows =
                 `<tr>
                     <th>순위</th>
                     <th colspan=2>팀</th>
@@ -40,7 +53,7 @@
                     <th>연속</th>
                 </tr>`;
                 rank_data.forEach(team => {
-                    rankBoard.innerHTML += 
+                    rankRows +=
                     `<tr>
                         <td>${team['rank']}</td>
                         <td><img src="${team['team_img']}" style="width: 30px;"/></td>
@@ -52,13 +65,14 @@
                         <td>${(team['wpct']*100).toFixed(1)}%</td>
                         <td>${team['gb']}</td>
                         <td>${team['streak']}</td>
-                    </tr>`
+                    </tr>`;
                 });
+                rankBoard.innerHTML = rankRows;
 
                 // Score Board
                 const scoreBoard = document.getElementById('kbo-score-board');
                 const score_data = data['score']
-                scoreBoard.innerHTML = 
+                let scoreRows =
                 `<tr>
                     <th colspan=9>${formatedDate(score_data[0]['start_date'])}</th>
                 </tr>`;
@@ -67,51 +81,31 @@
                 const gameWlt = {'W': '승', 'L': '패', 'D': '무', null: ''};
                 
                 score_data.forEach(game => {
-                    scoreBoard.innerHTML += 
+                    scoreRows +=
                     `<tr>
                     <td>${game['start_time'].slice(0,2)}:${game['start_time'].slice(2,4)}</td>
                     <td>${game['field_name']}</td>
                     <td>
                         <p>${game['away_team']}</p>
                         <p style='font-size: 70%'>
-                            ${
-                                game['game_status'] !== 'END' ? (
-                                    game['away_sp'] !== null ? game['away_sp'] : ''
-                                )
-                                : game['away_wlt'] === 'W' ? (
-                                    game['win_pitcher'] !== null ? game['win_pitcher'] : ''
-                                )
-                                : game['away_wlt'] === 'L' ? (
-                                    game['lose_pitcher'] !== null ? game['lose_pitcher'] : ''
-                                )
-                                : ''
-                            } ${gameWlt[game['away_wlt']]}
+                            ${pitcherName(game, 'away')} ${gameWlt[game['away_wlt']]}
                         </p>
                     </td>
                     <td><img src="${game['away_team_img']}" style="width: 50px;"/></td>
-                    <td>${game['away_point'] !== null ? game['away_point'] : '-'}</td>
+                    <td>${game['away_point'] ?? '-'}</td>
                     <td>${setGameStatus(game['game_status'], game['game_inning'])}</td>
-                    <td>${game['home_point'] !== null ? game['home_point'] : '-'}</td>
+                    <td>${game['home_point'] ?? '-'}</td>
                     <td><img src="${game['home_team_img']}" style="width: 50px;"/></td>
                     <td>
                         <p>${game['home_team']}</p>
                         <p style='font-size: 70%'>
-                            ${gameWlt[game['home_wlt']]} ${
-                                game['game_status'] !== 'END' ? (
-                                    game['home_sp'] !== null ? game['home_sp'] : ''
-                                )
-                                : game['home_wlt'] === 'W' ? (
-                                    game['win_pitcher'] !== null ? game['win_pitcher'] : ''
-                                )
-                                : game['home_wlt'] === 'L' ? (
-                                    game['lose_pitcher'] !== null ? game['lose_pitcher'] : ''
-                                )
-                                : ''
-                            }
+                            ${gameWlt[game['home_wlt']]} ${pitcherName(game, 'home')}
                         </p>
                     </td>
                     </tr>`;
                 });
+
+                scoreBoard.innerHTML = scoreRows;
 
                 // Resize
                 requestAnimationFrame(() => {
@@ -120,48 +114,15 @@
 
                 // Set interval
                 const now = new Date();
-                const nowMinutes = now.getHours() * 60 + now.getMinutes();
+                const msUntilStarts = score_data
+                    .map(game => gameStartTime(game, now) - now)
+                    .filter(ms => ms > 0);
+                nextInterval = Math.min(nextInterval, ...msUntilStarts);
 
-                const futureGames = score_data.filter(game => {
-                    const startH = parseInt(game['start_time'].slice(0, 2));
-                    const startM = parseInt(game['start_time'].slice(2, 4));
-                    const gameStartMinutes = startH * 60 + startM;
-                    return gameStartMinutes > nowMinutes;
-                });
-
-                if (futureGames.length > 0) {
-                    const nextGame = futureGames.reduce((earliest, current) => {
-                        const eTime = parseInt(earliest['start_time']);
-                        const cTime = parseInt(current['start_time']);
-                        return cTime < eTime ? current : earliest;
-                    });
-
-                    const startH = parseInt(nextGame['start_time'].slice(0, 2));
-                    const startM = parseInt(nextGame['start_time'].slice(2, 4));
-                    const gameStartTime = new Date(now);
-                    gameStartTime.setHours(startH, startM, 0, 0);
-
-                    const msUntilStart = gameStartTime - now;
-                    const refreshMs = {{ refresh_interval }};
-
-                    if (msUntilStart > 0 && msUntilStart < refreshMs) {
-                        nextInterval = msUntilStart;
-                    }
-                }
-
-                if (
-                    score_data.some(game => game['game_status'] === 'PLAY') ||
-                    score_data.some(game => {
-                        if (game['game_status'] === 'BEFORE') {
-                            const startH = parseInt(game['start_time'].slice(0, 2));
-                            const startM = parseInt(game['start_time'].slice(2, 4));
-                            const gameStartTime = new Date(now);
-                            gameStartTime.setHours(startH, startM, 0, 0);
-                            return gameStartTime < now;
-                        }
-                        return false;
-                    })
-                ) {
+                if (score_data.some(game =>
+                    game['game_status'] === 'PLAY'
+                    || (game['game_status'] === 'BEFORE' && gameStartTime(game, now) < now)
+                )) {
                     nextInterval = 60000;
                 }
             })

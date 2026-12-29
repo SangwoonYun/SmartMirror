@@ -1,4 +1,4 @@
-# modules/today.py
+# modules/kbo/module.py
 
 from datetime import datetime, timedelta
 
@@ -15,6 +15,7 @@ class KBOModule(BaseModule):
 
     KBO_BASE_URL = 'https://sports.daum.net/api/hermes/game/schedule.json?leagueCode=kbo'
     KBO_RANK_URL = 'https://sports.daum.net/api/hermes/team/rank.json?leagueCode=kbo'
+    HEADERS = {'User-Agent': 'Mozilla/5.0'}
     # 2: 정규시즌, 3: 포스트시즌 (제외 - 1: 시범경기, 4: 올스타전)
     GAME_TYPE_IDS = (2, 3)
     # 최근 N일 내 경기가 없으면 비시즌으로 간주
@@ -38,12 +39,11 @@ class KBOModule(BaseModule):
         now = datetime.now(timezone('Asia/Seoul'))
         from_date = now - timedelta(days=self.LOOKBACK_DAYS)
 
-        headers = {'User-Agent': 'Mozilla/5.0'}
         try:
             response = requests.get(
                 f'{self.KBO_BASE_URL}&seasonKey={now.year}'
                 f'&fromDate={from_date.strftime("%Y%m%d")}&toDate={now.strftime("%Y%m%d")}',
-                headers=headers,
+                headers=self.HEADERS,
                 timeout=10
             )
             data = response.json()['schedule']
@@ -83,9 +83,8 @@ class KBOModule(BaseModule):
             return None  # 조회 실패는 비시즌(빈 리스트)과 구분
 
     def get_kbo_rank(self):
-        headers = {'User-Agent': 'Mozilla/5.0'}
         try:
-            response = requests.get(self.KBO_RANK_URL, headers=headers, timeout=10)
+            response = requests.get(self.KBO_RANK_URL, headers=self.HEADERS, timeout=10)
             data = response.json()['list']
             result = []
             for game in data:
@@ -105,5 +104,5 @@ class KBOModule(BaseModule):
                 result.append(rank_data)
             return result
         except Exception as e:
-            print('KBO Info Error:', e)
+            print('KBO Rank Error:', e)
             return []
