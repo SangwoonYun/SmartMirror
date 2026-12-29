@@ -1,8 +1,8 @@
 # modules/weather/module.py
 
 import re
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
+from threading import Lock
 
 import toml
 from bs4 import BeautifulSoup
@@ -26,7 +26,7 @@ class WeatherModule(BaseModule):
 
     성능 최적화:
         - 필요할 때만 WebDriver 생성
-        - 병렬 처리로 날씨/미세먼지 동시 조회
+        - Chrome 하나의 탭 두 개로 날씨/미세먼지 동시 조회
         - Context Manager로 리소스 자동 정리
     """
 
@@ -36,6 +36,9 @@ class WeatherModule(BaseModule):
     WEATHER_URL = 'https://weather.naver.com?cpName=ACCUWEATHER'
     AIR_URL = 'https://weather.naver.com/air'
     WAIT_TIMEOUT = 5
+
+    # 동시에 설치하면 같은 zip 파일을 덮어써 BadZipFile이 발생하므로 한 번에 하나만 실행
+    _install_lock = Lock()
 
     # 정규 표현식
     IMG_PATTERN = re.compile(r'^ico(?:_animation)?_wt\d+$')
@@ -73,7 +76,7 @@ class WeatherModule(BaseModule):
     def api(self):
         """날씨 API 데이터 반환.
 
-        날씨 정보와 미세먼지 정보를 병렬로 조회하여 성능을 최적화합니다.
+        Chrome 하나에서 날씨와 미세먼지 페이지를 두 탭으로 동시에 로드합니다.
 
         Returns:
             dict: 날씨 데이터
@@ -84,49 +87,45 @@ class WeatherModule(BaseModule):
                     'weather': dict (미세먼지 정보 포함)
                 }
         """
-        # 병렬 처리로 날씨와 미세먼지 정보 동시 조회
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            weather_future = executor.submit(self._fetch_weather_data)
-            air_future = executor.submit(self._fetch_air_data)
-
-            weather_result = weather_future.result()
-            air_result = air_future.result()
-
-        # 미세먼지 정보를 날씨 데이터에 병합
-        weather_result['weather'].update(**air_result)
-        return weather_result
-
-    def _fetch_weather_data(self):
-        """날씨 데이터 조회 (위치, 알림, 주간예보, 현재날씨)."""
         with self._create_driver_context() as driver:
+            # 미세먼지 페이지를 새 탭에서 로드하는 동안 날씨 페이지도 함께 로드
+            weather_tab = driver.current_window_handle
+            driver.execute_script('window.open(arguments[0]);', self.AIR_URL)
+            air_tab = next(tab for tab in driver.window_handles if tab != weather_tab)
+
             driver.get(self.WEATHER_URL)
-            soup = self._get_soup(self.selector['location']['location'], driver)
+            result = self._read_weather_data(driver)
 
-            # 하나의 soup으로 모든 데이터 추출
-            return {
-                'location': self._extract_location(soup),
-                'alarm': self._extract_alarm(soup),
-                'weekly': self._extract_weekly(soup),
-                'weather': self._extract_weather(soup),
-            }
+            driver.switch_to.window(air_tab)
+            result['weather'].update(self._read_air_data(driver))
+        return result
 
-    def _fetch_air_data(self):
-        """미세먼지 데이터 조회."""
-        with self._create_driver_context() as driver:
-            driver.get(self.AIR_URL)
-            soup = self._get_soup(
-                self.selector['weather']['quick_air_check'],
-                driver
-            )
-            return self._extract_air(soup)
+    def _read_weather_data(self, driver):
+        """현재 탭에서 날씨 데이터 추출 (위치, 알림, 주간예보, 현재날씨)."""
+        soup = self._get_soup(self.selector['location']['location'], driver)
+
+        # 하나의 soup으로 모든 데이터 추출
+        return {
+            'location': self._extract_location(soup),
+            'alarm': self._extract_alarm(soup),
+            'weekly': self._extract_weekly(soup),
+            'weather': self._extract_weather(soup),
+        }
+
+    def _read_air_data(self, driver):
+        """현재 탭에서 미세먼지 데이터 추출."""
+        soup = self._get_soup(self.selector['weather']['quick_air_check'], driver)
+        return self._extract_air(soup)
 
     @contextmanager
     def _create_driver_context(self):
         """WebDriver context manager (자동 정리)."""
         driver = None
         try:
+            with self._install_lock:
+                driver_path = ChromeDriverManager().install()
             driver = webdriver.Chrome(
-                service=Service(ChromeDriverManager().install()),
+                service=Service(driver_path),
                 options=self.chrome_options
             )
             yield driver

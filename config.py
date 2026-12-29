@@ -57,7 +57,7 @@ MODULE_LAYOUT = {
             'color': 'yellow',
         },
     },
-    'clock_seoul': {
+    'clock_kor': {
         'module': 'world_clock',
         'position': 'top-right',
         'width': '240px',
@@ -72,15 +72,30 @@ MODULE_LAYOUT = {
             'font-weight': 'bold',
         },
     },
-    'clock_la': {
+    'clock_sav': {
         'module': 'world_clock',
         'position': 'top-right',
         'width': '240px',
         'display': 'inline-block',  # 시계들을 나란히 배치
         'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
         'refresh_interval': 1000,
-        'cities': {'LA': 'America/Los_Angeles'},
-        'coordinates': {'LA': (34.05, -118.24)},
+        'cities': {'SAV': 'America/New_York'},
+        'coordinates': {'SAV': (32.08, -81.09)},
+        'options': {
+            'font-size': '40px',
+            'font-family': 'Arial, sans-serif',
+            'font-weight': 'bold',
+        },
+    },
+    'clock_hou': {
+        'module': 'world_clock',
+        'position': 'top-right',
+        'width': '240px',
+        'display': 'inline-block',  # 시계들을 나란히 배치
+        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
+        'refresh_interval': 1000,
+        'cities': {'HOU': 'America/Chicago'},
+        'coordinates': {'HOU': (29.76, -95.37)},
         'options': {
             'font-size': '40px',
             'font-family': 'Arial, sans-serif',
@@ -102,30 +117,15 @@ MODULE_LAYOUT = {
             'font-weight': 'bold',
         },
     },
-    'clock_tx': {
+    'clock_la': {
         'module': 'world_clock',
         'position': 'top-right',
         'width': '240px',
         'display': 'inline-block',  # 시계들을 나란히 배치
         'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
         'refresh_interval': 1000,
-        'cities': {'HOU': 'America/Chicago'},
-        'coordinates': {'HOU': (29.76, -95.37)},
-        'options': {
-            'font-size': '40px',
-            'font-family': 'Arial, sans-serif',
-            'font-weight': 'bold',
-        },
-    },
-    'clock_ga': {
-        'module': 'world_clock',
-        'position': 'top-right',
-        'width': '240px',
-        'display': 'inline-block',  # 시계들을 나란히 배치
-        'shape': 'analog',  # 'digital' (기본값) 또는 'analog'
-        'refresh_interval': 1000,
-        'cities': {'SAV': 'America/New_York'},
-        'coordinates': {'SAV': (32.08, -81.09)},
+        'cities': {'LA': 'America/Los_Angeles'},
+        'coordinates': {'LA': (34.05, -118.24)},
         'options': {
             'font-size': '40px',
             'font-family': 'Arial, sans-serif',

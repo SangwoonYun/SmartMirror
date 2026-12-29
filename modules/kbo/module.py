@@ -43,7 +43,8 @@ class KBOModule(BaseModule):
             response = requests.get(
                 f'{self.KBO_BASE_URL}&seasonKey={now.year}'
                 f'&fromDate={from_date.strftime("%Y%m%d")}&toDate={now.strftime("%Y%m%d")}',
-                headers=headers
+                headers=headers,
+                timeout=10
             )
             data = response.json()['schedule']
             games = []
@@ -84,7 +85,7 @@ class KBOModule(BaseModule):
     def get_kbo_rank(self):
         headers = {'User-Agent': 'Mozilla/5.0'}
         try:
-            response = requests.get(self.KBO_RANK_URL, headers=headers)
+            response = requests.get(self.KBO_RANK_URL, headers=headers, timeout=10)
             data = response.json()['list']
             result = []
             for game in data:
