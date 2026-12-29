@@ -43,20 +43,6 @@ MODULE_LAYOUT = {
             'font-weight': 'bold',
         },
     },
-    'clock_ny': {
-        'enabled': False,
-        'module': 'clock',
-        'position': 'top-right',
-        'width': '500px',
-        'time_format': 'NY: %H:%M',
-        'refresh_interval': 1000,
-        'timezone': 'America/New_York',
-        'options': {
-            'font-size': '50px',
-            'font-family': 'Arial, sans-serif',
-            'color': 'yellow',
-        },
-    },
     'clock_kor': {
         'module': 'world_clock',
         'position': 'top-right',
@@ -165,6 +151,27 @@ MODULE_LAYOUT = {
             'font-family': 'Arial, sans-serif',
             'text-align': 'center',
             'min-width': '60px',
+        },
+    },
+    'hyu_shuttle': {
+        'position': 'top-right',  # kbo 아래에 표시. 비시즌에는 kbo가 숨겨져 그 자리로 올라감
+        'width': '1300px',
+        'refresh_interval': 300000,
+        'count': 3,  # 노선별로 표시할 다음 버스 수
+        # 표시할 노선. {제목: '출발 정류장/목적지'}
+        #   출발 정류장: dormitory_o(기숙사), shuttlecock_o(셔틀콕), station(한대앞역),
+        #               terminal(예술인A), jungang_stn(중앙역), shuttlecock_i(셔틀콕 건너편)
+        #   목적지: STATION(한대앞역), TERMINAL(예술인A), JUNGANG(중앙역), CAMPUS(캠퍼스)
+        'routes': {
+            '셔틀콕 → 한대앞역': 'shuttlecock_o/STATION',
+            '셔틀콕 → 예술인A': 'shuttlecock_o/TERMINAL',
+            '셔틀콕 → 중앙역': 'shuttlecock_o/JUNGANG',
+        },
+        'options': {
+            'font-size': '24px',
+            'font-family': 'Arial, sans-serif',
+            'text-align': 'center',
+            'margin-top': '20px',  # 위 모듈과의 간격
         },
     },
     'anti_burnin': {

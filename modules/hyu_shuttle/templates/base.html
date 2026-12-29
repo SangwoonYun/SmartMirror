@@ -1,0 +1,76 @@
+<div class='hyu-shuttle-module' style='{{ style }}'>
+    <table id='{{ instance_name }}'>
+        <tr>
+            {% for title in routes %}<th>{{ title }}</th>{% endfor %}
+        </tr>
+        <tr>
+            {% for route in routes.values() %}<td data-key='{{ route }}'></td>{% endfor %}
+        </tr>
+    </table>
+</div>
+<script>
+    (function () {
+        const cells = document.querySelectorAll('#{{ instance_name }} td');
+        let departures = null;
+
+        function renderShuttle() {
+            if (!departures) return;
+            const now = Date.now();
+            cells.forEach(cell => {
+                const next = (departures[cell.dataset.key] ?? [])
+                    .filter(time => new Date(time) > now)
+                    .slice(0, {{ count }});
+                cell.innerHTML = next.map(time => {
+                    const minutes = Math.floor((new Date(time) - now) / 60000);
+                    const remaining = minutes < 60 ? `<small>${minutes}분</small>` : '';
+                    return `<span>${time.slice(11, 16)}${remaining}</span>`;
+                }).join('') || '운행 없음';
+            });
+        }
+
+        function updateShuttleData() {
+            let nextInterval = {{ refresh_interval }};
+            fetch('{{ api_url }}')
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    departures = data;
+                    renderShuttle();
+                })
+                .catch(error => {
+                    console.error('Error fetching shuttle data:', error);
+                    nextInterval = 60000;
+                })
+                .finally(() => setTimeout(updateShuttleData, nextInterval));
+        }
+
+        updateShuttleData();
+        setInterval(renderShuttle, 1000);
+    })();
+</script>
+<style>
+    .hyu-shuttle-module table {
+        table-layout: fixed;
+    }
+
+    .hyu-shuttle-module th, .hyu-shuttle-module td {
+        height: 44px;
+    }
+
+    .hyu-shuttle-module td span {
+        display: inline-block;
+        width: 138px;
+        white-space: nowrap;
+    }
+
+    .hyu-shuttle-module td span:first-child {
+        font-weight: bold;
+    }
+
+    .hyu-shuttle-module td small {
+        margin-left: 6px;
+        opacity: 0.7;
+    }
+</style>
