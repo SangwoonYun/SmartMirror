@@ -1,6 +1,4 @@
 <div id='cloudwatch-module' class='cloudwatch-dashboard' style='{{ style }}'>
-    <h2 style='margin-bottom: 20px; font-size: 32px; text-align: center;'>{{ title }}</h2>
-
     <div id='cloudwatch-loading' style='text-align: center; padding: 40px;'>
         <p style='font-size: 20px; color: #888;'>CloudWatch 데이터 로딩 중...</p>
     </div>
@@ -32,7 +30,7 @@
 
     // CloudWatch 데이터 가져오기
     function fetchCloudWatchData() {
-        fetch('/api/cloudwatch-data')
+        fetch('{{ api_url }}')
             .then(response => response.json())
             .then(data => {
                 if (data.error) {

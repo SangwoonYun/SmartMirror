@@ -1,6 +1,5 @@
 # modules/cloudwatch/module.py
 
-import os
 import json
 import time
 import asyncio
@@ -11,11 +10,10 @@ import aioboto3
 import boto3
 from botocore.exceptions import ClientError, NoCredentialsError
 
-from config import MODULE_LAYOUT
-from module import APIModule
+from module import BaseModule
 
 
-class CloudWatchModule(APIModule):
+class CloudWatchModule(BaseModule):
     """AWS CloudWatch 대시보드를 표시하는 모듈.
 
     이 모듈은 AWS CloudWatch API를 통해 대시보드 정의를 가져오고,
@@ -26,18 +24,18 @@ class CloudWatchModule(APIModule):
         - async: asyncio/aioboto3를 사용한 비동기 처리 (리소스 효율적)
     """
 
+    defaults = {'refresh_interval': 900000}  # 15분 (밀리초)
+
     # 상수 정의
     DEFAULT_REGION = 'us-west-2'
     DEFAULT_PERIOD = 900  # 15분
     DEFAULT_TIME_RANGE_HOURS = 8
-    DEFAULT_REFRESH_INTERVAL = 900000  # 15분 (밀리초)
     MAX_RETRIES = 2
     RETRY_DELAY = 0.3
     MAX_SORT_ORDER = 999999  # 정렬 시 최대값
 
-    def __init__(self):
-        super().__init__()
-        config = self._get_config()
+    def __init__(self, instance_name, config):
+        super().__init__(instance_name, config)
 
         self.region = config.get('region', self.DEFAULT_REGION)
         self.parallel_mode = config.get('parallel_mode', 'threading')
@@ -50,35 +48,6 @@ class CloudWatchModule(APIModule):
         else:
             self.session = None
             self.cloudwatch_client = boto3.client('cloudwatch', region_name=self.region)
-
-    @property
-    def name(self):
-        """모듈 이름 반환."""
-        return 'cloudwatch'
-
-    def _get_config(self):
-        """CloudWatch 설정 조회."""
-        return MODULE_LAYOUT.get('cloudwatch', {})
-
-    def render(self):
-        """모듈 UI를 HTML로 렌더링."""
-        config = self._get_config()
-
-        refresh_interval = config.get('refresh_interval', self.DEFAULT_REFRESH_INTERVAL)
-        options = config.get('options', {})
-        style = ' '.join(f'{key}: {value};' for key, value in options.items())
-
-        dashboard_name = config.get('dashboard_name', '')
-        title = config.get('title', 'AWS CloudWatch')
-        if dashboard_name:
-            title += f' - {dashboard_name}'
-
-        return self.render_template(
-            f'{os.path.dirname(os.path.abspath(__file__))}/templates/base.html',
-            style=style,
-            refresh_interval=refresh_interval,
-            title=title
-        )
 
     def api(self):
         """CloudWatch 대시보드 데이터를 반환하는 API 엔드포인트.
@@ -129,7 +98,7 @@ class CloudWatchModule(APIModule):
 
     async def _api_async(self):
         """비동기로 대시보드 데이터 조회."""
-        config = self._get_config()
+        config = self.config
         dashboard_name = config.get('dashboard_name', '')
         dashboard_body = config.get('dashboard_body', None)
 
@@ -163,7 +132,7 @@ class CloudWatchModule(APIModule):
 
     def _get_dashboard(self):
         """대시보드 정의 가져오기 (동기)."""
-        config = self._get_config()
+        config = self.config
         dashboard_name = config.get('dashboard_name', '')
         dashboard_body = config.get('dashboard_body', None)
 
@@ -214,7 +183,7 @@ class CloudWatchModule(APIModule):
         if widget_info['type'] == 'metric':
             properties = widget.get('properties', {})
             metrics = properties.get('metrics', [])
-            config = self._get_config()
+            config = self.config
             period = config.get('period', self.DEFAULT_PERIOD)
             stat = properties.get('stat', 'Average')
 
@@ -234,7 +203,7 @@ class CloudWatchModule(APIModule):
         if widget_info['type'] == 'metric':
             properties = widget.get('properties', {})
             metrics = properties.get('metrics', [])
-            config = self._get_config()
+            config = self.config
             period = properties.get('period', config.get('period', self.DEFAULT_PERIOD))
             stat = properties.get('stat', 'Average')
 
@@ -313,7 +282,7 @@ class CloudWatchModule(APIModule):
         if not queries:
             return []
 
-        config = self._get_config()
+        config = self.config
         time_range = config.get('time_range_hours', self.DEFAULT_TIME_RANGE_HOURS)
         end_time = datetime.utcnow()
         start_time = end_time - timedelta(hours=time_range)
@@ -349,7 +318,7 @@ class CloudWatchModule(APIModule):
         if not queries:
             return []
 
-        config = self._get_config()
+        config = self.config
         time_range = config.get('time_range_hours', self.DEFAULT_TIME_RANGE_HOURS)
         end_time = datetime.utcnow()
         start_time = end_time - timedelta(hours=time_range)
@@ -644,12 +613,3 @@ class CloudWatchModule(APIModule):
             return True
 
         return False
-
-
-def get_module():
-    """CloudWatchModule 인스턴스를 생성하고 반환하는 팩토리 함수.
-
-    Returns:
-        CloudWatchModule: CloudWatchModule의 인스턴스
-    """
-    return CloudWatchModule()

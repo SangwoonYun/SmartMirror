@@ -4,6 +4,16 @@
 Configuration settings for the Smart Mirror project.
 
 This file contains layout and positioning settings for modules.
+
+Each key is an instance name and also the folder under modules/ to load.
+Common settings (all optional):
+    - module: Folder name, if different from the key (to show one module several times).
+    - enabled: Set to False to turn the module off.
+    - position: 'top-left', 'top', 'top-right', 'left', 'center', 'right',
+      'bottom-left', 'bottom' or 'bottom-right'.
+    - width, height: CSS size of the module.
+    - options: CSS properties applied to the module.
+Everything else is specific to the module.
 """
 
 MODULE_LAYOUT = {
@@ -32,49 +42,48 @@ MODULE_LAYOUT = {
             'font-weight': 'bold',
         },
     },
-    # 'clock_ny': {
-    #     'module': 'clock',
-    #     'position': 'top-right',
-    #     'width': '500px',
-    #     'time_format': 'NY: %H:%M',
-    #     'refresh_interval': 1000,
-    #     'timezone': 'America/New_York',
-    #     'options': {
-    #         'font-size': '50px',
-    #         'font-family': 'Arial, sans-serif',
-    #         'color': 'yellow',
-    #     },
-    # },
+    'clock_ny': {
+        'enabled': False,
+        'module': 'clock',
+        'position': 'top-right',
+        'width': '500px',
+        'time_format': 'NY: %H:%M',
+        'refresh_interval': 1000,
+        'timezone': 'America/New_York',
+        'options': {
+            'font-size': '50px',
+            'font-family': 'Arial, sans-serif',
+            'color': 'yellow',
+        },
+    },
     'weather': {
         'position': 'top-left',
         'width': '1000px',
         'refresh_interval': 3600000,
-        'api_endpoint': '/api/weather-data',
         'options': {
             'font-size': '20px',
             'font-family': 'Arial, sans-serif',
             'text-align': 'center',
         },
     },
-    # 'hyu_meal': {
-    #     'position': 'top-right',
-    #     'width': '1300px',
-    #     'height': '400px',
-    #     'refresh_interval': 3600000,
-    #     'api_endpoint': '/api/meal-data',
-    #     'options': {
-    #         'font-size': '18px',
-    #         'font-family': 'Arial, sans-serif',
-    #         'text-align': 'center',
-    #         'min-width': '60px',
-    #     },
-    # },
+    'hyu_meal': {
+        'enabled': False,
+        'position': 'top-right',
+        'width': '1300px',
+        'height': '400px',
+        'refresh_interval': 3600000,
+        'options': {
+            'font-size': '18px',
+            'font-family': 'Arial, sans-serif',
+            'text-align': 'center',
+            'min-width': '60px',
+        },
+    },
     'kbo': {
         'position': 'top-right',
         'width': '1300px',
-        'height': '500px',
+        'height': '410px',
         'refresh_interval': 3600000,
-        'api_endpoint': '/api/kbo-data',
         'options': {
             'font-size': '18px',
             'font-family': 'Arial, sans-serif',
@@ -86,53 +95,52 @@ MODULE_LAYOUT = {
         'max_step': 30,
         'refresh_interval': 300000,
     },
-    # 'cloudwatch': {
-    #     'position': 'top-right',
-    #     'width': '1300px',
-    #     'height': '900px',
-    #     'api_endpoint': '/api/cloudwatch-data',
-    #     'refresh_interval': 900000,
-    #     'time_range_hours': 8,
-    #     'period': 900,
-    #     'title': 'AWS CloudWatch',
-    #     'region': 'us-west-2',
-    #     'dashboard_name': 'Production',
+    'cloudwatch': {
+        'position': 'top-right',
+        'width': '1300px',
+        'height': '900px',
+        'refresh_interval': 900000,
+        'time_range_hours': 8,
+        'period': 900,
+        'title': 'AWS CloudWatch',
+        'region': 'us-west-2',
+        'dashboard_name': 'Production',
 
-    #     # 병렬 처리 설정
-    #     'parallel_mode': 'threading',  # 'threading' 또는 'async'
-    #     'max_workers': 24,  # threading 모드에서 사용할 스레드 수 (기본값: 위젯 개수)
+        # 병렬 처리 설정
+        'parallel_mode': 'threading',  # 'threading' 또는 'async'
+        'max_workers': 24,  # threading 모드에서 사용할 스레드 수 (기본값: 위젯 개수)
 
-    #     # 옵션 1: AWS에서 대시보드 가져오기 (dashboard_name 사용)
+        # 옵션 1: AWS에서 대시보드 가져오기 (dashboard_name 사용)
 
-    #     # 옵션 2: 대시보드 JSON을 직접 정의 (dashboard_body 사용)
-    #     # 'dashboard_body': {
-    #     #     'widgets': [
-    #     #         {
-    #     #             'type': 'metric',
-    #     #             'x': 0,
-    #     #             'y': 0,
-    #     #             'width': 12,
-    #     #             'height': 6,
-    #     #             'properties': {
-    #     #                 'metrics': [
-    #     #                     # 예시: RDS CPU 사용률
-    #     #                     # ['AWS/RDS', 'CPUUtilization', 'DBInstanceIdentifier', 'my-db', {'stat': 'Average'}],
-    #     #                     # 예시: EC2 CPU 사용률
-    #     #                     # ['AWS/EC2', 'CPUUtilization', 'InstanceId', 'i-1234567890abcdef0', {'stat': 'Average'}],
-    #     #                 ],
-    #     #                 'period': 900,  # 15분 간격 (설정하지 않으면 default_period 값 사용)
-    #     #                 'stat': 'Average',
-    #     #                 'region': 'us-west-2',
-    #     #                 'title': 'Sample Metrics'
-    #     #             }
-    #     #         }
-    #     #     ]
-    #     # },
+        # 옵션 2: 대시보드 JSON을 직접 정의 (dashboard_body 사용)
+        # 'dashboard_body': {
+        #     'widgets': [
+        #         {
+        #             'type': 'metric',
+        #             'x': 0,
+        #             'y': 0,
+        #             'width': 12,
+        #             'height': 6,
+        #             'properties': {
+        #                 'metrics': [
+        #                     # 예시: RDS CPU 사용률
+        #                     # ['AWS/RDS', 'CPUUtilization', 'DBInstanceIdentifier', 'my-db', {'stat': 'Average'}],
+        #                     # 예시: EC2 CPU 사용률
+        #                     # ['AWS/EC2', 'CPUUtilization', 'InstanceId', 'i-1234567890abcdef0', {'stat': 'Average'}],
+        #                 ],
+        #                 'period': 900,  # 15분 간격 (설정하지 않으면 default_period 값 사용)
+        #                 'stat': 'Average',
+        #                 'region': 'us-west-2',
+        #                 'title': 'Sample Metrics'
+        #             }
+        #         }
+        #     ]
+        # },
 
-    #     'options': {
-    #         'font-family': 'Arial, sans-serif',
-    #         'text-align': 'center',
-    #     },
-    # },
+        'options': {
+            'font-family': 'Arial, sans-serif',
+            'text-align': 'center',
+        },
+    },
     # Additional module configurations can be added here.
 }

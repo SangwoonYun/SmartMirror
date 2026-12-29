@@ -37,7 +37,7 @@
 </div>
 <script>
     function updateMealData() {
-        fetch('/api/meal-data')
+        fetch('{{ api_url }}')
             .then(response => response.json())
             .then(data => {
                 const mealBiRow = document.getElementById('meal_bi_row');
